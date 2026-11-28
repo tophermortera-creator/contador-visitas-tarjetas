@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Contador de visitas — Tarjetas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], a.btn { min-height: 2.5rem; }
+
+      :root {
+        --bg: #101010;
+        --bg-soft: #171713;
+        --panel: #1c1c18;
+        --panel-2: #23231d;
+        --line: #35342a;
+        --ink: #f4efe3;
+        --ink-soft: #c9c2ae;
+        --ink-faint: #948d78;
+        --gold: #c9a24b;
+        --gold-bright: #e8c877;
+        --gold-deep: #8a6d2f;
+        --green: #57c785;
+        --shadow: 0 18px 40px rgba(0,0,0,.45);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f3efe4;
+          --bg-soft: #ece7d7;
+          --panel: #fffdf6;
+          --panel-2: #f7f2e3;
+          --line: #ddd3b8;
+          --ink: #211d12;
+          --ink-soft: #57503c;
+          --ink-faint: #8b8268;
+          --gold: #a07d2c;
+          --gold-bright: #8a6d2f;
+          --gold-deep: #a07d2c;
+          --green: #1e7a46;
+          --shadow: 0 14px 32px rgba(90,74,30,.16);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Archivo", system-ui, sans-serif;
+        background:
+          radial-gradient(1100px 480px at 85% -10%, rgba(201,162,75,.14), transparent 60%),
+          radial-gradient(800px 420px at -10% 110%, rgba(201,162,75,.08), transparent 60%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+      }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 18px 56px; }
+
+      /* ---------- Encabezado ---------- */
+      header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 6px; }
+      h1 {
+        font-family: "Marcellus", serif;
+        font-weight: 400;
+        font-size: clamp(1.9rem, 5.4vw, 2.9rem);
+        line-height: 1.05;
+        margin: 0;
+        letter-spacing: .01em;
+      }
+      h1 .gold { color: var(--gold-bright); }
+      .sub { color: var(--ink-soft); font-size: .98rem; margin: 8px 0 0; max-width: 36rem; line-height: 1.5; }
+
+      .live-box { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+      .live-pill {
+        display: inline-flex; align-items: center; gap: 9px;
+        border: 1px solid var(--line); background: var(--panel);
+        padding: 9px 16px; border-radius: 999px;
+        font-weight: 700; letter-spacing: .14em; font-size: .78rem;
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); position: relative; flex: none; }
+      .dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--green); opacity: .55; animation: ping 1.6s ease-out infinite; }
+      .dot.wait { background: var(--gold); }
+      .dot.wait::after { border-color: var(--gold); }
+      .dot.off { background: #c0564b; }
+      .dot.off::after { display: none; }
+      @keyframes ping { 0% { transform: scale(.55); opacity: .7; } 100% { transform: scale(1.25); opacity: 0; } }
+      .updated { color: var(--ink-faint); font-size: .82rem; }
+      .updated b { color: var(--ink-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+      .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 22px; }
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--panel);
+        color: var(--ink); font: inherit; font-weight: 600; font-size: .9rem;
+        padding: 10px 18px; border-radius: 10px; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      }
+      .btn:hover { border-color: var(--gold); }
+      .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- Resumen ---------- */
+      .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
+      .sum-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+      .sum-card .lbl { font-size: .76rem; letter-spacing: .13em; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; }
+      .sum-card .val { font-size: clamp(1.7rem, 4.5vw, 2.3rem); font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+      .sum-card .val.txt { font-size: 1.15rem; font-weight: 700; padding-top: .5rem; color: var(--ink-soft); }
+
+      /* ---------- Tarjetas ---------- */
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .card {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line); border-radius: 18px; padding: 22px;
+        box-shadow: var(--shadow); position: relative; overflow: hidden;
+      }
+      .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--gold-deep), var(--gold-bright), var(--gold-deep)); }
+
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+      .seal {
+        width: 50px; height: 50px; flex: none; border-radius: 50%;
+        display: grid; place-items: center;
+        background: radial-gradient(circle at 32% 28%, #f0d48a, var(--gold) 55%, var(--gold-deep));
+        color: #241b04; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 6px 14px rgba(0,0,0,.35);
+      }
+      .seal svg { width: 26px; height: 26px; }
+      .brand h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.32rem; margin: 0; line-height: 1.15; }
+      .brand h2 .mx { color: var(--gold-bright); }
+      .brand a.site { color: var(--ink-faint); font-size: .8rem; text-decoration: none; word-break: break-all; display: inline-block; margin-top: 3px; }
+      .brand a.site:hover { color: var(--gold-bright); text-decoration: underline; }
+      .badge-hoy { flex: none; text-align: center; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+      .badge-hoy .n { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .badge-hoy .t { font-size: .68rem; letter-spacing: .12em; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; }
+
+      .big { font-size: clamp(3.4rem, 9vw, 4.6rem); font-weight: 800; line-height: 1; margin: 20px 0 2px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+      .big-lbl { color: var(--ink-soft); font-size: .92rem; }
+
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 4px; }
+      .stat { border-top: 1px solid var(--line); padding-top: 11px; }
+      .stat .n { font-size: 1.22rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .stat .t { font-size: .72rem; letter-spacing: .1em; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; margin-top: 2px; }
+
+      .week { margin-top: 18px; }
+      .week .t { font-size: .72rem; letter-spacing: .12em; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; margin-bottom: 9px; }
+      .bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
+      .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+      .bar { width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep)); min-height: 4px; }
+      .bar.today { box-shadow: 0 0 0 1px var(--gold-bright); }
+      .bar-lbl { font-size: .68rem; color: var(--ink-faint); font-weight: 600; }
+      .bar-num { font-size: .7rem; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+      .last { margin-top: 16px; color: var(--ink-soft); font-size: .88rem; display: flex; align-items: center; gap: 8px; }
+      .last .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); flex: none; }
+
+      /* ---------- Actividad ---------- */
+      section.feed { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: var(--shadow); }
+      section.feed h3 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.3rem; margin: 0 0 4px; }
+      section.feed p.hint { color: var(--ink-faint); font-size: .88rem; margin: 0 0 6px; }
+      .empty {
+        border: 1px dashed var(--line); border-radius: 12px; padding: 20px 18px;
+        color: var(--ink-soft); font-size: .95rem; line-height: 1.55; margin-top: 12px;
+        background: var(--bg-soft);
+      }
+      .empty b { color: var(--ink); }
+      .feed-item { display: flex; gap: 11px; align-items: flex-start; padding: 11px 2px; border-top: 1px solid var(--line); }
+      .feed-item:first-child { border-top: none; padding-top: 4px; }
+      .feed-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--gold); }
+      .feed-what { font-size: .95rem; }
+      .feed-when { color: var(--ink-faint); font-size: .82rem; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+      footer.note { margin-top: 24px; color: var(--ink-faint); font-size: .86rem; line-height: 1.6; max-width: 46rem; }
+      footer.note b { color: var(--ink-soft); }
+
+      @media (max-width: 980px) {
+        .cards { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 720px) {
+        .summary { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .sum-card { padding: 13px 12px; }
+        .live-box { align-items: flex-start; }
+        header.top { flex-direction: column; align-items: flex-start; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot::after { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="top">
+        <div>
+          <h1>Contador de visitas de <span class="gold">tus tarjetas</span></h1>
+          <p class="sub">Aquí se lleva la cuenta de cuántas personas entran a la tarjeta de Momentos Digitales MX, a la de Barberia Zeus y al catálogo de Zona Neón MX. Los números se actualizan solos, en vivo, en cuanto alguien entra. El conteo empezó el viernes 27 de noviembre de 2026.</p>
+        </div>
+        <div class="live-box">
+          <span class="live-pill"><span class="dot wait" id="liveDot"></span><span id="liveText">CONECTANDO…</span></span>
+          <span class="updated">Última actualización: <b id="updatedAt">esperando datos…</b></span>
+        </div>
+      </header>
+
+      <div class="controls">
+        <a class="btn" href="https://tarjeta-momentos-digitales-mx.vercel.app/" target="_blank" rel="noopener">Abrir tarjeta Momentos ↗</a>
+        <a class="btn" href="https://tarjeta-barberia-zeus.vercel.app" target="_blank" rel="noopener">Abrir tarjeta Zeus ↗</a>
+        <a class="btn" href="https://catalogo-zona-neon-mx.vercel.app/" target="_blank" rel="noopener">Abrir catálogo Zona Neón ↗</a>
+      </div>
+
+      <div class="summary" aria-label="Resumen de las tres páginas">
+        <div class="sum-card">
+          <div class="lbl">Visitas en total</div>
+          <div class="val" id="sumTotal">0</div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">Visitas hoy</div>
+          <div class="val" id="sumToday">0</div>
+        </div>
+        <div class="sum-card">
+          <div class="lbl">La más visitada hoy</div>
+          <div class="val txt" id="sumTop">Todavía sin visitas</div>
+        </div>
+      </div>
+
+      <div class="cards">
+
+        <!-- Momentos Digitales MX -->
+        <article class="card">
+          <div class="card-head">
+            <div class="brand">
+              <span class="seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              </span>
+              <div>
+                <h2>MOMENTOS DIGITALES <span class="mx">MX</span></h2>
+                <a class="site" href="https://tarjeta-momentos-digitales-mx.vercel.app/" target="_blank" rel="noopener">tarjeta-momentos-digitales-mx.vercel.app</a>
+              </div>
+            </div>
+            <div class="badge-hoy"><div class="n" id="mBadge">0</div><div class="t">Hoy</div></div>
+          </div>
+
+          <div class="big" id="mTotal">0</div>
+          <div class="big-lbl">visitas en total · desde el 27 nov 2026</div>
+
+          <div class="stats">
+            <div class="stat"><div class="n" id="mHoy">0</div><div class="t">Hoy</div></div>
+            <div class="stat"><div class="n" id="mSemana">0</div><div class="t">Esta semana</div></div>
+            <div class="stat"><div class="n" id="mProm">0</div><div class="t">Promedio / día</div></div>
+          </div>
+
+          <div class="week">
+            <div class="t">Últimos 7 días</div>
+            <div class="bars" data-bars="momentos"></div>
+          </div>
+
+          <div class="last"><span class="pulse-dot"></span><span>Última visita: <b id="mLast">todavía ninguna registrada</b></span></div>
+        </article>
+
+        <!-- Barberia Zeus -->
+        <article class="card">
+          <div class="card-head">
+            <div class="brand">
+              <span class="seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg>
+              </span>
+              <div>
+                <h2>BARBERIA ZEUS</h2>
+                <a class="site" href="https://tarjeta-barberia-zeus.vercel.app" target="_blank" rel="noopener">tarjeta-barberia-zeus.vercel.app</a>
+              </div>
+            </div>
+            <div class="badge-hoy"><div class="n" id="zBadge">0</div><div class="t">Hoy</div></div>
+          </div>
+
+          <div class="big" id="zTotal">0</div>
+          <div class="big-lbl">visitas en total · desde el 27 nov 2026</div>
+
+          <div class="stats">
+            <div class="stat"><div class="n" id="zHoy">0</div><div class="t">Hoy</div></div>
+            <div class="stat"><div class="n" id="zSemana">0</div><div class="t">Esta semana</div></div>
+            <div class="stat"><div class="n" id="zProm">0</div><div class="t">Promedio / día</div></div>
+          </div>
+
+          <div class="week">
+            <div class="t">Últimos 7 días</div>
+            <div class="bars" data-bars="zeus"></div>
+          </div>
+
+          <div class="last"><span class="pulse-dot"></span><span>Última visita: <b id="zLast">todavía ninguna registrada</b></span></div>
+        </article>
+
+        <!-- Catálogo Zona Neón MX -->
+        <article class="card">
+          <div class="card-head">
+            <div class="brand">
+              <span class="seal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z"/><path d="M8.5 10.5V6.8a3.5 3.5 0 0 1 7 0v3.7"/></svg>
+              </span>
+              <div>
+                <h2>ZONA NEÓN <span class="mx">MX</span></h2>
+                <a class="site" href="https://catalogo-zona-neon-mx.vercel.app/" target="_blank" rel="noopener">catalogo-zona-neon-mx.vercel.app</a>
+              </div>
+            </div>
+            <div class="badge-hoy"><div class="n" id="nBadge">0</div><div class="t">Hoy</div></div>
+          </div>
+
+          <div class="big" id="nTotal">0</div>
+          <div class="big-lbl">visitas en total · desde el 27 nov 2026</div>
+
+          <div class="stats">
+            <div class="stat"><div class="n" id="nHoy">0</div><div class="t">Hoy</div></div>
+            <div class="stat"><div class="n" id="nSemana">0</div><div class="t">Esta semana</div></div>
+            <div class="stat"><div class="n" id="nProm">0</div><div class="t">Promedio / día</div></div>
+          </div>
+
+          <div class="week">
+            <div class="t">Últimos 7 días</div>
+            <div class="bars" data-bars="neon"></div>
+          </div>
+
+          <div class="last"><span class="pulse-dot"></span><span>Última visita: <b id="nLast">todavía ninguna registrada</b></span></div>
+        </article>
+      </div>
+
+      <!-- Actividad reciente -->
+      <section class="feed" aria-label="Actividad reciente">
+        <h3>Actividad reciente</h3>
+        <p class="hint" id="feedHint">Aquí aparece cada entrada nueva a las tarjetas en cuanto se registra.</p>
+        <div id="feedList"></div>
+        <div class="empty" id="feedEmpty"><b>Aún no hay visitas registradas.</b> El contador apenas arranca: en cuanto alguien entre a la tarjeta de Momentos Digitales MX, a la de Barberia Zeus o al catálogo de Zona Neón MX, su visita aparece en esta lista con la hora.</div>
+      </section>
+
+      <footer class="note">
+        <b>Cómo cuenta:</b> el contador suma cada entrada a la tarjeta. Si una misma persona entra dos veces, cuenta dos veces: son visitas, no personas distintas.
+      </footer>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+      (function () {
+        var dayNames = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+        var monthNames = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+        var START = new Date(2026, 10, 27); // el conteo empezó el 27 nov 2026
+
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function fmtNum(n) { return n.toLocaleString("es-MX"); }
+        function setText(id, t) { var el = document.getElementById(id); if (el) el.textContent = t; }
+        function fmtHora(f) {
+          var h = f.getHours(), ap = h >= 12 ? "pm" : "am";
+          h = h % 12; if (h === 0) h = 12;
+          return h + ":" + pad(f.getMinutes()) + " " + ap;
+        }
+        function fmtCuando(f) {
+          if (!f) return "todavía ninguna registrada";
+          var ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+          if (dayKey(f) === dayKey(new Date())) return "hoy, " + fmtHora(f);
+          if (dayKey(f) === dayKey(ayer)) return "ayer, " + fmtHora(f);
+          return f.getDate() + " " + monthNames[f.getMonth()] + " " + f.getFullYear() + ", " + fmtHora(f);
+        }
+
+        /* Las tres páginas guardan en la MISMA colección "visitas" del
+           proyecto citas-barberia-zeus, pero con esquemas distintos:
+           - Momentos: { tarjeta: "momentos", ts: ISO, dia: "YYYY-MM-DD" }
+           - Zeus:     { tarjeta: "zeus", creadoEn: ISO, fechaISO: "YYYY-MM-DD" }
+           - Zona Neón:{ tarjeta: "zona-neon", ts: ISO, dia: "YYYY-MM-DD" }
+           Aquí se aceptan todos (y "barberia" como alias de Zeus, y
+           "catalogo" / "zonaneon" como alias del catálogo de Zona Neón). */
+        function visitaFecha(d) {
+          var vals = [d.ts, d.creadoEn];
+          for (var i = 0; i < vals.length; i++) {
+            var v = vals[i];
+            if (!v) continue;
+            if (typeof v.toDate === "function") return v.toDate();
+            if (v instanceof Date) return v;
+            if (typeof v === "string") { var p = new Date(v); if (!isNaN(p.getTime())) return p; }
+          }
+          var dk = d.dia || d.fechaISO;
+          if (dk) {
+            var parts = String(dk).split("-");
+            if (parts.length === 3) return new Date(+parts[0], +parts[1] - 1, +parts[2]);
+          }
+          return null;
+        }
+        function visitaDia(d, f) {
+          if (d.dia) return d.dia;
+          if (d.fechaISO) return d.fechaISO;
+          return f ? dayKey(f) : null;
+        }
+
+        function renderBars(key, last7, max) {
+          var el = document.querySelector('[data-bars="' + key + '"]');
+          if (!el) return;
+          var html = "";
+          last7.forEach(function (x) {
+            var h = max > 0 ? Math.max(4, Math.round((x.n / max) * 38)) : 4;
+            html += '<div class="bar-col"><div class="bar-num">' + x.n + "</div>" +
+              '<div class="bar' + (x.esHoy ? " today" : "") + '" style="height:' + h + 'px"></div>' +
+              '<div class="bar-lbl">' + (x.esHoy ? "hoy" : dayNames[x.date.getDay()]) + "</div></div>";
+          });
+          el.innerHTML = html;
+        }
+
+        function renderFeed(all) {
+          var list = document.getElementById("feedList");
+          var empty = document.getElementById("feedEmpty");
+          var sorted = all.slice().sort(function (a, b) {
+            var ta = a.f ? a.f.getTime() : 0, tb = b.f ? b.f.getTime() : 0;
+            return tb - ta;
+          }).slice(0, 20);
+          if (!sorted.length) { list.innerHTML = ""; empty.style.display = ""; return; }
+          empty.style.display = "none";
+          var html = "";
+          sorted.forEach(function (it) {
+            var t = it.d.tarjeta;
+            var name = t === "momentos" ? "Momentos Digitales MX"
+              : (t === "zona-neon" || t === "catalogo" || t === "zonaneon" || t === "zona") ? "Catálogo Zona Neón MX"
+              : "Barberia Zeus";
+            var donde = name === "Catálogo Zona Neón MX" ? "Visita al catálogo de " : "Visita a la tarjeta de ";
+            html += '<div class="feed-item"><span class="feed-dot"></span><div>' +
+              '<div class="feed-what">' + donde + "<b>" + name + "</b></div>" +
+              '<div class="feed-when">' + (it.f ? fmtCuando(it.f) : "sin hora registrada") + "</div></div></div>";
+          });
+          list.innerHTML = html;
+        }
+
+        function render(docs) {
+          var groups = { momentos: [], zeus: [], zona: [] };
+          var all = [];
+          docs.forEach(function (d) {
+            var f = visitaFecha(d);
+            var item = { d: d, f: f, dia: visitaDia(d, f) };
+            all.push(item);
+            if (d.tarjeta === "momentos") groups.momentos.push(item);
+            else if (d.tarjeta === "zeus" || d.tarjeta === "barberia") groups.zeus.push(item);
+            else if (d.tarjeta === "zona-neon" || d.tarjeta === "catalogo" || d.tarjeta === "zonaneon" || d.tarjeta === "zona") groups.zona.push(item);
+          });
+
+          var today = new Date();
+          var todayKey = dayKey(today);
+          var last7 = [];
+          for (var i = 6; i >= 0; i--) {
+            var dd = new Date(today.getTime() - i * 86400000);
+            last7.push({ key: dayKey(dd), date: dd, n: 0, esHoy: i === 0 });
+          }
+          var startMid = new Date(START.getFullYear(), START.getMonth(), START.getDate());
+          var todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+          var daysSince = Math.max(1, Math.floor((todayMid - startMid) / 86400000) + 1);
+
+          function paint(prefix, barKey, items) {
+            var total = items.length, hoyN = 0, semana = 0, last = null;
+            var counts = {};
+            last7.forEach(function (x) { counts[x.key] = 0; });
+            items.forEach(function (it) {
+              if (it.dia === todayKey) hoyN++;
+              if (Object.prototype.hasOwnProperty.call(counts, it.dia)) { counts[it.dia]++; semana++; }
+              if (it.f && (!last || it.f > last)) last = it.f;
+            });
+            var max = 0;
+            last7.forEach(function (x) { x.n = counts[x.key]; if (x.n > max) max = x.n; });
+            setText(prefix + "Total", fmtNum(total));
+            setText(prefix + "Badge", fmtNum(hoyN));
+            setText(prefix + "Hoy", fmtNum(hoyN));
+            setText(prefix + "Semana", fmtNum(semana));
+            setText(prefix + "Prom", (total / daysSince).toLocaleString("es-MX", { maximumFractionDigits: 1 }));
+            setText(prefix + "Last", fmtCuando(last));
+            renderBars(barKey, last7, max);
+            return { total: total, hoy: hoyN };
+          }
+
+          var pm = paint("m", "momentos", groups.momentos);
+          var pz = paint("z", "zeus", groups.zeus);
+          var pn = paint("n", "neon", groups.zona);
+          setText("sumTotal", fmtNum(pm.total + pz.total + pn.total));
+          setText("sumToday", fmtNum(pm.hoy + pz.hoy + pn.hoy));
+          var top = "Todavía sin visitas";
+          if (pm.hoy > 0 || pz.hoy > 0 || pn.hoy > 0) {
+            var maxHoy = Math.max(pm.hoy, pz.hoy, pn.hoy);
+            var lideres = [];
+            if (pm.hoy === maxHoy) lideres.push("Momentos Digitales MX");
+            if (pz.hoy === maxHoy) lideres.push("Barberia Zeus");
+            if (pn.hoy === maxHoy) lideres.push("Zona Neón MX");
+            top = lideres.length > 1 ? "Empate hoy" : lideres[0];
+          }
+          setText("sumTop", top);
+          renderFeed(all);
+        }
+
+        function setLive(mode, text) {
+          var dot = document.getElementById("liveDot");
+          dot.className = "dot" + (mode === "off" ? " off" : mode === "wait" ? " wait" : "");
+          setText("liveText", text);
+        }
+        function handleDocs(list) {
+          render(list);
+          setLive("on", "EN VIVO");
+          var d = new Date();
+          setText("updatedAt", pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()));
+        }
+
+        // Pintado inicial en ceros (etiquetas de los 7 días) mientras llega la nube
+        render([]);
+
+        var db = null;
+        try {
+          if (typeof firebase !== "undefined" && firebase.firestore) {
+            var firebaseConfig = {
+              apiKey: "AIzaSyB6Zdnmcz4PnsOITRmHklHGCln4nUpjUh0",
+              authDomain: "citas-barberia-zeus.firebaseapp.com",
+              projectId: "citas-barberia-zeus",
+              storageBucket: "citas-barberia-zeus.firebasestorage.app",
+              messagingSenderId: "678944148681",
+              appId: "1:678944148681:web:d7dfae90042299f1c85118"
+            };
+            if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+          }
+        } catch (e) { db = null; }
+
+        function snapToList(snap) {
+          var list = [];
+          snap.forEach(function (doc) { list.push(doc.data()); });
+          return list;
+        }
+        function refresh() {
+          if (!db) return;
+          db.collection("visitas").get()
+            .then(function (snap) { handleDocs(snapToList(snap)); })
+            .catch(function () { /* el listener en vivo sigue intentando */ });
+        }
+
+        if (db) {
+          db.collection("visitas").onSnapshot(function (snap) {
+            handleDocs(snapToList(snap));
+          }, function () {
+            setLive("off", "SIN CONEXIÓN · REINTENTANDO");
+            setText("feedHint", "Ahorita no se pudo leer la nube de visitas. La página lo sigue intentando sola cada 30 segundos.");
+          });
+          // Respaldo: re-consultar cada 30 segundos
+          setInterval(refresh, 30000);
+        } else {
+          setLive("off", "SIN CONEXIÓN · REINTENTANDO");
+        }
+      })();
+    </script>
+  </body>
+</html>
